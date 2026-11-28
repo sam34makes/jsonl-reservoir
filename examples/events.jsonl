@@ -1,0 +1,6 @@
+{"event":"download","platform":"linux","id":1}
+{"event":"install","platform":"linux","id":2}
+{"event":"download","platform":"windows","id":3}
+{"event":"download","platform":"macos","id":4}
+{"event":"install","platform":"windows","id":5}
+{"event":"install","platform":"macos","id":6}
