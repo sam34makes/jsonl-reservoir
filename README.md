@@ -23,6 +23,11 @@ jsonl-sample events.jsonl --size 100 --seed 42 > sample.jsonl
 
 Pass `-` as the input to read from stdin. Save the seed, input order, tool
 version, and Python version to reproduce the sample. The seed defaults to 0.
+A negative seed gives the same sample as its positive value.
+
+Always write to a new file. With `> events.jsonl`, the shell empties the input
+before the tool can read it. The tool then stops with exit code 2, but it cannot
+bring the data back.
 
 ## How sampling works
 

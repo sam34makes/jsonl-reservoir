@@ -66,6 +66,24 @@ class SamplingTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, b"")
 
+    def test_refuses_output_redirected_to_the_input_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "events.jsonl"
+            for mode in ("wb", "ab"):
+                for source in (str(path), "-"):
+                    with self.subTest(mode=mode, source=source):
+                        path.write_bytes(b"1\n2\n3\n")
+                        with path.open(mode) as output, path.open("rb") as stdin:
+                            result = subprocess.run(
+                                [sys.executable, "-m", "jsonl_reservoir", source, "--size", "2"],
+                                stdin=stdin,
+                                stdout=output,
+                                stderr=subprocess.PIPE,
+                                check=False,
+                            )
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn(b"same file", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
