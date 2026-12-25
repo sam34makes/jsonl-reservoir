@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
+import shutil
+import stat
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from typing import NoReturn
+from typing import BinaryIO, NoReturn
 
 
 class RecordError(ValueError):
@@ -45,6 +48,16 @@ def sample(source: Iterable[bytes], size: int, seed: int) -> list[bytes]:
     return [record for _, record in reservoir]
 
 
+def _reject_output_file(source: BinaryIO) -> None:
+    """Fail if stdout is redirected to the regular file being read."""
+    try:
+        read, written = os.fstat(source.fileno()), os.fstat(sys.stdout.fileno())
+    except OSError:
+        return
+    if stat.S_ISREG(read.st_mode) and os.path.samestat(read, written):
+        raise shutil.SameFileError
+
+
 def _positive_int(value: str) -> int:
     try:
         number = int(value)
@@ -63,9 +76,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.input == "-":
+            _reject_output_file(sys.stdin.buffer)
             records = sample(sys.stdin.buffer, args.size, args.seed)
         else:
             with Path(args.input).open("rb") as source:
+                _reject_output_file(source)
                 records = sample(source, args.size, args.seed)
         for record in records:
             sys.stdout.buffer.write(record + b"\n")
@@ -73,6 +88,9 @@ def main(argv: list[str] | None = None) -> int:
     except RecordError as exc:
         print(f"jsonl-sample: {exc}", file=sys.stderr)
         return 1
+    except shutil.SameFileError:
+        print("jsonl-sample: input and output are the same file.", file=sys.stderr)
+        return 2
     except OSError:
         print("jsonl-sample: could not read input or write output.", file=sys.stderr)
         return 2
